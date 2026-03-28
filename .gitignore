@@ -1,0 +1,6 @@
+.DS_Store
+/logs
+/xml
+*.log
+pause
+.php-cs-fixer.dist.php
