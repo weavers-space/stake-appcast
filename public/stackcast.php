@@ -12,18 +12,19 @@ if (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) {
 // The minimum secure version of Stacks. This should be updated when a new secure version is released.
 const SECURE_STACKS_VERSION = 3942;
 
-require_once __DIR__ . "/config.php";
-require_once __DIR__ . "/YHStacksUpdate.php";
-require_once __DIR__ . "/AppcastLogger.php";
+require_once __DIR__ . "/../config.php";
+require_once __DIR__ . "/../YHStacksUpdate.php";
+require_once __DIR__ . "/../AppcastLogger.php";
 
 $log = new AppcastLogger([
     "prefix" => "stackcast",
-    "level"  => 3
+    "level"  => 3,
+    "path"   => BASE_DIR . "/logs"
 ]);
 
 // Only allow IP addresses for testing. The file 'pause' must be created to enable this.
 $accepted = ['0.0.0.0']; // Replace with your IP address
-if (file_exists('pause') && !in_array($_SERVER['REMOTE_ADDR'], $accepted)) {
+if (file_exists(BASE_DIR . '/pause') && !in_array($_SERVER['REMOTE_ADDR'], $accepted)) {
     exit();
 }
 
@@ -51,7 +52,7 @@ try {
         throw new Exception("No updates allowed for non-secure Stacks.");
     }
 
-    $update = new YHStacksUpdate(PUBLIC_KEY, PRIVATE_KEY, SECRET_KEY);
+    $update = new YHStacksUpdate(BASE_DIR . '/' . PUBLIC_KEY, BASE_DIR . '/' . PRIVATE_KEY, SECRET_KEY);
 
     $stacksUpdateRequest = $update->stacksUpdateRequest();
     if (!$stacksUpdateRequest) {
@@ -82,13 +83,13 @@ try {
     $minAPIVersion = 11;
 
     // Dynamic Appcast URL
-    $xmlfile = "xml/Stacks/API$apiVersion/$stackName-$secret/$stackID.xml";
+    $xmlfile = BASE_DIR . "/xml/Stacks/API$apiVersion/$stackName-$secret/$stackID.xml";
     $log->debug($xmlfile, 'APPCAST');
 
     while (!file_exists($xmlfile) && $apiVersion > $minAPIVersion) {
         // If the file does not exist, try the previous API version.
         $apiVersion--;
-        $xmlfile = "xml/Stacks/API$apiVersion/$stackName-$secret/$stackID.xml";
+        $xmlfile = BASE_DIR . "/xml/Stacks/API$apiVersion/$stackName-$secret/$stackID.xml";
         $log->debug("Trying API$apiVersion: $xmlfile", 'APPCAST');
     }
 

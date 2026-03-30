@@ -13,8 +13,8 @@ A secure update server for Stacks plugins. Works with the stake cli tool to hand
 | File | Purpose |
 |---|---|
 | `config.php` | Shared configuration — keys, passphrase |
-| `stackcast.php` | Serves update feeds to Stacks/Sparkle clients |
-| `newcast.php` | Receives new appcast XML from `stake release` |
+| `public/stackcast.php` | Serves update feeds to Stacks/Sparkle clients |
+| `public/newcast.php` | Receives new appcast XML from `stake release` |
 | `YHStacksUpdate.php` | Verifies signed Sparkle update requests |
 | `AppcastLogger.php` | Simple file-based logger with monthly rotation |
 | `stack_public_key.pem` | Stacks public key for signature verification |
@@ -62,32 +62,25 @@ The `passphrase` must match `SECRET_KEY` in `config.php`.
 
 ### 4. Deploy to your server
 
-Upload all PHP files and `stack_public_key.pem` to your web server. Create the required directories:
+Upload to your web server and set `public/` as the document root. Only the `public/` directory is web-accessible — config, keys, logs, and XML data are stored outside the docroot for security.
 
 ```
 your-server/
-  config.php
-  stackcast.php
-  newcast.php
+  config.php               # Outside docroot (not web-accessible)
   YHStacksUpdate.php
   AppcastLogger.php
   stack_public_key.pem
   dev_private.pem          # Your private key (keep secure!)
   xml/                     # Created automatically by newcast.php
   logs/                    # Created automatically by AppcastLogger
+  public/                  # Set this as your document root
+    .htaccess
+    stackcast.php
+    newcast.php
+    index.html
 ```
 
 Make sure `xml/` and `logs/` are writable by the web server.
-
-### 5. Secure log files
-
-Add this to your `.htaccess` to prevent log files from being accessed via the web:
-
-```apache
-<FilesMatch "\.(log|pem)$">
-  Require all denied
-</FilesMatch>
-```
 
 ### 6. S3 Storage
 
@@ -131,7 +124,7 @@ The script automatically falls back to lower API versions if the requested versi
 
 ## Logging
 
-Logs are written to `logs/` with monthly rotation. Configure the log level in the `AppcastLogger` constructor:
+Logs are written to `logs/` (outside the docroot) with monthly rotation. Configure the log level in the `AppcastLogger` constructor:
 
 | Level | Constant | Description |
 |---|---|---|
@@ -143,7 +136,7 @@ Logs are written to `logs/` with monthly rotation. Configure the log level in th
 
 ## Maintenance Mode
 
-Create a file named `pause` in the server directory to block all update requests except from whitelisted IPs. Edit the `$accepted` array in `stackcast.php` to set your IP. Remove the `pause` file to resume normal operation.
+Create a file named `pause` in the project root (not `public/`) to block all update requests except from whitelisted IPs. Edit the `$accepted` array in `stackcast.php` to set your IP. Remove the `pause` file to resume normal operation.
 
 ## Requirements
 
